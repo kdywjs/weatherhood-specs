@@ -38,6 +38,12 @@
 ## 후속 앱 작업
 오류 화면, 위치 재확인·캐시 동기화, 저장 실패 시 전환 처리와 비로그인에서 저장할 때의 로그인 UI는 별도 확정한다. 개인 저장·편집·기본 지역 복원과 로그인 흐름은 공개 날씨 조회 연결과 구분한다.
 
+## 공개 조회의 시작 지역 복원
+
+- `LiveWeatherStore`는 UserDefaults의 `weather.selectedRegion.v1`에 WeatherRegion 메타데이터를 JSON으로 저장한다. 생성 시 유효한 지역을 복원하되 네트워크 요청은 화면 시작 흐름에서 수행한다.
+- `region == nil`일 때 검색 시트를 필수로 표시하고 닫기 버튼과 interactive dismiss를 막는다. 현재 위치 또는 검색 결과 선택으로 지역을 확보하면 닫힌다.
+- 계정별 개인 지역 저장 API를 호출하는 동작으로 간주하지 않는다. 현재 위치 재확인 정책과 계정 기본 지역 동기화는 별도다.
+
 ## 참고 및 검증
 - 현재 지역 선택 시안: [지역 선택 v2](https://www.figma.com/design/nIUPdpIqFoqtPBCBPwOJ3N?node-id=43-126).
 - 현재 지역 검색 시안: [지역 검색 v2](https://www.figma.com/design/nIUPdpIqFoqtPBCBPwOJ3N?node-id=107-126). 이전 검색 시안은 비교용으로 보존했다.
@@ -49,3 +55,5 @@
 - 지역 검색 v2는 430×932, FRAME 16개, TEXT 7개, VECTOR 4개, Noto Sans KR, 이미지 채우기 없음으로 확인했다. 별도 제목과 결과 안내가 없고 결과 행 높이는 64px이다. 캔버스에서 전체 지역명·저장됨 표시·구분선과 글자 잘림 여부를 확인했다. `중구`는 입력된 검색어 예시이며 빈 검색창 문구는 본문의 기준을 따른다.
 - 확인 자료: 통합 작업 공간의 `design/figma/location-list-v2-preview.png`, `location-selection-v1-preview.png`, `location-selection-v1-validation.json`.
 - 지역 검색 확인 자료: 통합 작업 공간의 `design/figma/location-search-v2-preview.png`, `location-search-v2-validation.json`, `location-search-v2.json`.
+
+- 2026-11-29 통합 검증: Testing·일반 Release 시뮬레이터 빌드와 지역 복원·API·효과 매핑 검사 통과. Blender 시안의 90프레임 발 고정·중립 복귀 검사 통과. GPS 실기기 흐름과 앱 모션 연결은 미완료이며 실행 방법은 앱 README를 따른다.

@@ -9,4 +9,8 @@
 5. 현재 계약의 일출·일몰을 연결하고 경계 시각·한국 날짜·지역 변경·null을 검증한다. 박명은 계약 확장이 선행 조건이다.
 6. 실제 API·실기기 성능·시각 조합을 검증한다. 개발자 샘플 성공을 운영 연동 완료로 처리하지 않는다.
 
-일정·담당·진행 상태는 GitHub Project에서 관리하며 이 문서는 계획과 선행 조건만 정의한다. 앱 코드 전달 브랜치는 [feat/weather-presentation](https://github.com/kdywjs/weatherhood-app/tree/feat/weather-presentation)이며 병합 완료를 의미하지 않는다.
+7. 연속 타임라인 드래그·현재 복귀·결측 표시와 기온 숫자 디자인을 검증한다. Blender 인사 시안의 발 고정·중립 복귀 검증과 향후 앱 터치 연결 검증은 구분한다.
+
+일정·담당·진행 상태는 GitHub Project에서 관리하며 이 문서는 계획과 선행 조건만 정의한다. 앱 통합 브랜치는 [dev](https://github.com/kdywjs/weatherhood-app/tree/dev)다.
+
+관련 앱 통합 작업: [weatherhood-app #11](https://github.com/kdywjs/weatherhood-app/issues/11).
