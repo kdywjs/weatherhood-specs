@@ -34,6 +34,31 @@
 
 날짜별 요약의 대표 날씨·최고/최저는 공급처 자료를 사용하고 집계 근거를 남긴다. 최초 구현에서 계산 규칙이 정해지지 않은 대표 날씨나 총 강수량은 임의 산출하지 않는다. 중기 자료만 있는 날짜는 시간별 탐색 불가를 명시한다.
 
+## 주간 날씨 조합과 수집
+
+- 단기는 행정동에 연결된 격자의 최신 유효 발표와 오늘 오전·최저 보충용 전날 23시 발표를 사용한다. 오늘 날씨 수집 키·호출 한도·재시도·저장소를 공유한다. 단기·중기 조합 단위와 결측·시간 표현은 [주간 날씨 API 계약](../../contracts/weekly-weather-api.md)을 따른다.
+- 중기 육상은 검증된 권역 코드, 중기 기온은 별도로 검증된 기온 지점 코드로 조회한다. 행정동 ID별 공급 코드, 공식 자료의 근거와 버전 또는 적용일을 관리한다. 한쪽만 검증된 행정동은 해당 종류만 보충에 사용한다. 검증된 매핑이 없는 곳은 중기 요청을 생략한다. 단기 격자, 행정구역 이름, 가장 가까운 지점만으로 전국 코드나 그 경계를 추정하지 않는다.
+- 중기 공급 종류별로 공급 위치 코드와 발표 시각을 수집 키로 삼아 여러 행정동·동시 요청 간 공유한다. 저장 자료에는 대상 한국 날짜와 반일 또는 일 단위, 항목, 발표·수집 시각을 보존한다. 두 공급 종류와 단기를 분리해 저장하고, 늦게 도착한 이전 발표나 결측·실패로 정상 저장값을 덮지 않는다.
+- 유효한 저장본은 즉시 반환하고 요청을 계기로 새 발표 또는 부족한 항목을 백그라운드에서 확인한다. 저장본이 없으면 [공통 수집 정책](requirements.md#요청-시-저장-예보-반환과-재시도)의 대기 예산을 적용한다. 새 발표가 미게시되거나 수집에 실패하면 기존 자료에 같은 유효성 기준을 적용한다. 중기 유효 기간을 실측으로 확인하기 전에는 임의로 연장하지 않는다.
+- 연동 범위는 실제 인증 응답으로 확인한 공급 종류·지역·대상 기간·필드로 정한다. HTTP 상태, 본문 결과코드, 위치 코드, 발표와 대상 날짜, 반일·일 필드의 의미, 결측 코드와 게시 지연을 확인한다. 중기 육상 문구는 공식 의미가 확인된 상태·강수형태만 정규화한다. 강수확률만으로 강수형태나 강수 없음 값을 만들지 않는다. 문서에 나온 18시 KST 발표는 요청 후보이며 실제 게시 시각은 표본으로 확인한다. 단기와 중기 사이의 날짜 공백도 점검한다.
+- 안산 표본에서 중기 공급이 차단되면 중기 HTTP 수집과 안산 행정동의 중기 권역·기온 지점 연결을 보류한다. 주간 런타임은 단기예보만 제공하며 제공 가능 날짜와 결측은 기존 주간 계약을 따른다.
+
+### 중기 육상 WB 코드
+
+| 공급 필드 | 기상청 코드 | 주간 응답 값 |
+| --- | --- | --- |
+| `WF_SKY_CD` | `WB01` 맑음 | `sky: "clear"` |
+| `WF_SKY_CD` | `WB02` 구름조금 | `sky: null` |
+| `WF_SKY_CD` | `WB03` 구름많음 | `sky: "partly_cloudy"` |
+| `WF_SKY_CD` | `WB04` 흐림 | `sky: "cloudy"` |
+| `WF_PRE_CD` | `WB00` 강수없음 | `precipitationType: "none"` |
+| `WF_PRE_CD` | `WB09` 비 | `precipitationType: "rain"` |
+| `WF_PRE_CD` | `WB10` 소나기 | `precipitationType: "shower"` |
+| `WF_PRE_CD` | `WB11` 비/눈, `WB13` 눈/비 | `precipitationType: "rain_snow"` |
+| `WF_PRE_CD` | `WB12` 눈 | `precipitationType: "snow"` |
+
+`WB02`는 기존 공개 계약에 대응하는 값이 없으므로 `null`로 둔다. 미지원 코드와 공급 결측도 해당 필드를 `null`로 둔다. 두 표시값이 모두 `null`이면 반일 객체도 `null`이다.
+
 ## 예외와 미정
 계약의 `complete`·`partial`·`stale`과 오류 코드를 사용한다. 오래된 부분 자료는 `stale`과 누락 목록을 함께 제공한다. 공급처 제한 시 실패 요청을 사용자 수만큼 반복하지 않는다.
 
@@ -57,15 +82,14 @@
 
 
 ## 참고 및 검증
+- WB 코드의 공식 근거는 [기상청 중기예보 DB정보의 FCT_AFS_WL](https://apihub.kma.go.kr/static/html/attach/fct_medm_table.html)이다. 기상청은 외부 제공 시 비/눈과 눈/비에 공통으로 `WB11`을 사용한다고 설명한다.
+- 서버 검증 담당 보고에 따르면 별도 작업 트리에서 `Gradle test bootJar javadoc`이 통과했다. 전체 테스트 106개 중 신규 주간 계약·조합 테스트 10개도 모두 통과했다. 주간 서비스는 빈 중기 목록을 넘겨 단기예보만 응답하며, 중기 HTTP 수집과 지역 매핑은 보류 상태다.
+- 2026-11-29 17시(KST) 단기 표본을 검증 담당(`wh-verify`)이 안산 일동 격자 `(58,121)`에서 조회했다. 응답은 HTTP 200, 본문 결과코드 `00`이었다. 12월 3일 대상은 3시간 간격 8슬롯과 `TMN=8℃`, `TMX=14℃`를 확인했다. 12월 4일 대상은 00시 슬롯만 있었다. [기상청 단기예보 API 명세](https://apihub.kma.go.kr/apiList.do?seqApi=10&seqApiSub=286)
+- 안산 표본의 중기 코드는 공식 활용가이드 표 기준 육상 `11B00000`, 기온 `11B20203`이다. 검증 담당(`wh-verify`)의 `tmFc=202611281800` 요청에서 두 API 모두 HTTP 403이었다. 날씨누리 공개 화면의 값은 화면 확인 자료이며 중기 API 인증·응답 검증에 사용하지 않는다. [기상청 중기예보 API 명세](https://apihub.kma.go.kr/apiList.do?seqApi=10&seqApiSub=287) · [공공데이터포털 중기예보 활용가이드](https://www.data.go.kr/data/15059468/openapi.do) · [날씨누리 공개 예보](https://www.weather.go.kr/w/forecast/overall/mid-term.do)
 - [API허브 실황·예보 명세](https://apihub.kma.go.kr/apiList.do?seqApi=10), [관측 명세](https://apihub.kma.go.kr/apiList.do?seqApi=2), [이용안내](https://apihub.kma.go.kr/apiInfo.do).
 - 공식 이용안내는 일반회원 일 20,000건·5GB이며 시스템 상황에 따라 바뀔 수 있다고 안내한다. 인증 계정의 실제 한도를 수집 예산에 적용한다.
 - 기존 프론트 참고: `weatherhood-app`의 로컬 추적 브랜치 `origin/codex/urban-weather-main`, 커밋 `30dd6e4`, `Weatherhood/MainWeatherState.swift`. 7일 가상 데이터·샘플 시계·고정 일출 구간은 공급 계약으로 채택하지 않았다.
 - README·기능 문서·계약 등 관련 Markdown 8개, 로컬 링크 19개와 예시 JSON 1개의 파싱·시각 오프셋·점 정렬/중복 여부를 확인했다. `git diff --check`에서 공백 오류가 없었다. 이는 계약 예시 확인이며 서버 구현 테스트가 아니다.
 - 서버 구현은 초기화되었다. 초기화 이전의 테스트·빌드 기록은 Git 이력에 있으며 현재 설계의 구현 검증 증적으로 사용하지 않는다. 새 서버의 구현·테스트 결과는 서버 레포에서 관리한다.
-- 인증키를 사용한 실제 기상청 조회와 앱·실기기 동작은 미검증이다. 중기예보·부가 지표 공급 연결과 운영 정책은 남아 있으며 실제 한 지역의 날씨 제공을 완료 처리하지 않았다.
-
-## 주간 목록 구현
-
-[주간 날씨 API 계약](../../contracts/weekly-weather-api.md)을 따른다. 행정동에 연결한 격자의 최신 단기 발표와 전날 23시 발표(오늘 오전·최저 보충)를 요청하고, 오늘 날씨와 동일한 수집 키·호출량·재시도·최신값 저장소를 공유한다. 저장된 예보의 대상 날짜를 기준으로 목록을 조합한다. 공유 수집 실패 시 해당 격자·요청 기간에 남은 예보를 사용한다.
-
-2026-11-25 서울 격자(60,127) 인증 조회에서 단기예보 871개 원본 항목이 11월 25~29일에 분포했다. 중기 육상·기온 조회는 각각 HTTP 403으로 응답했다. 전국의 모든 날짜·항목 확보를 보장하는 검증은 아니다.
+- 2026-11-25 공급처 인증 표본에서 서울 격자(60,127)의 단기예보 원본 871개 항목이 11월 25~29일에 분포했다. 중기 육상·기온은 각각 HTTP 403이었다. [API허브 발표 주기 공지](https://apihub.kma.go.kr/notice.do?seqNotice=61)는 두 API의 18시 KST 발표를 안내한다. 개편 이후 인증 성공·게시 지연·실제 대상 기간과 필드·전국 매핑은 미검증이다. [중기 구역·예보 API 목록](https://apihub.kma.go.kr/specs/09-forecast-warning/index.md#02-mid-term-forecast--01-mid-term-forecast-since-2001)을 참조한다.
+- Open-Meteo는 시간별·일별 축을 구분하고 우선순위가 낮은 모델로 값을 보충한 뒤 남은 결측을 `null`로 반환한다. Breezy Weather는 두 응답을 따로 읽고 시간별 자료로 일별 값을 보완한다. 날씨누리는 시간별 단중기예보와 상세 중기예보를 별도 화면으로 제공한다. Weatherhood는 조회 단위와 결측을 구분하고, 같은 시각을 뜻하는 단기 반일 객체를 유지해 출처가 다른 값을 한 시각으로 오인할 여지를 줄인다. [Open-Meteo 모델 결합](https://github.com/open-meteo/open-meteo/blob/main/Sources/App/Helper/Reader/GenericReaderMulti.swift#L47-L60) · [Open-Meteo JSON 구조](https://github.com/open-meteo/open-meteo/blob/main/Sources/App/Helper/Writer/JsonWriter.swift#L139-L172) · [Breezy Weather 일별·시간별 처리](https://github.com/breezy-weather/breezy-weather/blob/main/app/src/main/kotlin/org/breezyweather/sources/RefreshHelper.kt#L925-L946) · [날씨누리 예보 화면](https://www.weather.go.kr/w/forecast/overall/mid-term.do)
