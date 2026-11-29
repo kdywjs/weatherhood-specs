@@ -94,10 +94,25 @@
 
 - 기존 `weather_collection_attempt`의 시작 시각·결과·실패 원인은 확보된 범위에서 기간 집계에 사용할 수 있다. 기존 기록만으로 원 시도와 자동 재시도를 연결할 수 없으므로 재시도 귀속을 소급 추정하지 않는다.
 - 기존 `weather_api_response_count`는 한국 날짜·경로·상태로만 집계된다. 정확한 최근 24시간·168시간 HTTP 비율은 응답 완료 시각을 기록하는 계측부터 계산한다. 일별 수치를 시간대로 배분하거나 새 집계에 더하지 않는다.
-- 지표별 관측 가능 기간을 표시하고 0분모 비율은 `null`로 둔다. 중단·기록 손실로 비어 있는 시간과 기록된 기간에 실제 집계 건수가 0인 경우를 구분한다. 공급 지표는 수집 단계의 결과이며 사용자 응답과 일대일로 대응하지 않는다. API 지표는 앱 서버가 기록한 응답 범위이며 서버에 도달하지 못한 요청, 프록시에서만 생성된 503, 집계 저장 실패는 관측되지 않을 수 있다.
+- 공급 지표는 수집 단계의 결과다. V6~V10의 기상청 수집은 원본 응답 건수가 맞더라도 정규화에서 일부 값이 탈락한 경우 `SUCCESS`로 기록될 수 있었다. 원본 값이 없어 소급 재분류할 수 없으므로 과거 `SUCCESS`로 슬롯 완전성을 판단하지 않는다. V11과 함께 적용하는 수집 판정은 공급된 지원 항목의 정규화 일부가 실패하고 유효값이 남으면 `PARTIAL`을 기록한다.
+- API 지표에는 앱 서버가 기록한 응답만 포함된다. 서버에 도달하지 않은 요청이나 프록시에서만 생성된 503은 프록시 관측 범위다.
 - 검증은 기간 경계, 부분·미완료 분모, 타임아웃과 사용자 대기 초과의 분리, 원 시도 연결과 자동 재시도 성공 집계, 날짜 경계와 API 경로별 상태 분리를 포함한다. 기존 데이터만 있는 환경의 관측 한계도 확인한다. [서버 계측 작업 #28](https://github.com/kdywjs/weatherhood-server/issues/28)
 
+### 관측 범위와 공백
+
+V9부터 자동 재시도 연결과 시각별 HTTP 완료 이벤트를 기록한다. V11부터 15초 간격의 생존 표본과 확인된 계측 쓰기 손실로 관측 범위를 판정한다. 보고서는 지표별 관측 시작 시각과 다음 상태를 제공한다.
+
+| 상태 | 판정 |
+| --- | --- |
+| `UNAVAILABLE` | 보고서 종료 시각까지 해당 지표의 계측이 시작되지 않았다. |
+| `GAPPED` | 생존 표본이 끊기거나 확인된 쓰기 손실이 있다. HTTP는 겹치는 한국 날짜의 일별 카운터 증가분과 시각 이벤트의 불일치로 일별 기록만 남은 응답이 확인된 경우도 포함한다. 해당 건수는 시각을 복원할 수 없으므로 최근 기간 분모에 더하지 않는다. |
+| `PARTIAL` | 공백 판정은 없으나 조회 기간에 V11 연속 관측 도입 이전이 포함된다. 기존 기록은 확인 가능한 만큼 집계한다. |
+| `FULL` | 기간 전체가 연속 관측 범위에 있고 확인된 손실이 없다. |
+
+관측 상태는 시도 결과의 `PARTIAL`과 별개다. `GAPPED`와 `PARTIAL`의 수치와 분모는 기록된 범위의 값이다. 0분모 비율은 상태에 관계없이 `null`이며 `FULL`의 0건은 관측 범위 내 기록된 대상이 0건임을 뜻한다. 표본 사이 짧은 중단과 쓰기 손실 반영 지연은 보고서의 한계다.
+
 ## 참고 및 검증
+- 관측 상태와 과거 분류 한계는 [서버 V11 계측 PR #31](https://github.com/kdywjs/weatherhood-server/pull/31)의 보고서 정의에 맞춘다. 운영 배포와 실측 수치는 별도 검증 대상이다.
 - 지표 비교에서 Prometheus가 완료·오류와 시도 분모를 함께 수집하는 방식, OpenTelemetry가 고정된 경로와 실제 HTTP 상태를 구분하는 방식, Resilience4j가 재시도 성공을 별도로 세는 구현을 참고했다. Weatherhood는 기존 DB 기록을 확장해 시도·응답을 별도 분모로 유지하고 기록된 시각으로 기간 경계를 계산한다. 서버·모니터링 담당(`w1:pF`)과 집계 계약을 대조했다. 이 설계는 신규 계측의 배포 또는 운영 24시간·7일 수치 검증을 기록하지 않는다. [Prometheus 계측 지침](https://prometheus.io/docs/practices/instrumentation/) · [OpenTelemetry HTTP 지표](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/http/http-metrics.md) · [Resilience4j 재시도 지표 구현](https://github.com/resilience4j/resilience4j/blob/master/resilience4j-micrometer/src/main/java/io/github/resilience4j/micrometer/tagged/AbstractRetryMetrics.java)
 - 기상청 공식 행정동 3,565개를 다시 대조했다. V8에서 미매핑이었던 기온 행정동 292개 중 아래 200개를 V10으로 보완해 153지점 3,273개에서 161지점 3,473개로 확대했다. 육상은 10권역 3,557개다. [행정동 격자표](https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007732424&fileDetailSn=1) · [중기 활용가이드와 지점표](https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007776938&fileDetailSn=1) · [예보업무규정](https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000280188)
   - 동명 후보는 공식 지점표의 권역으로 구분했다. 종전 광주광역시 5개 자치구 96개는 `11F20501`, 경기도 광주시 16개는 `11B20702`, 강원 고성군 6개는 `11D20402`, 경남 고성군 14개는 `11H20404`에 연결했다. 통합특별시 전체에 광주 코드를 사용하지 않는다. [전남광주통합특별시법 제7조](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033748503) · [광주지방기상청 예보구역](https://www.weather.go.kr/gwangju/html/info/business02.jsp) · [강원지방기상청 예보구역](https://www.weather.go.kr/gangwon/html/info/business02.jsp)
