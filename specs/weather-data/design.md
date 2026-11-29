@@ -82,7 +82,23 @@
 수집 시간 예산, 재시도 횟수·간격, 최근 지역 유지 기간, 보관 작업의 구체적인 SQL·인덱스·실행 주기와 공급처 인증키 전달 방식은 미정이다. API 동작에 영향을 주는 결정은 공통 계약에도 반영한다.
 
 
+## 날씨 수집과 응답의 운영 지표
+
+[운영 지표 요구사항](requirements.md#수집-이력과-날씨-api-가용성)을 따른다. 한 번의 조회에서 종료 시각을 고정하고 그 직전 24시간과 168시간을 각각 `[시작, 종료)`로 집계한다. 운영 DB의 읽기 전용 SQL로 조회하며 기존 한국 날짜별 집계도 유지한다.
+
+| 지표 | 대상 시각과 구분 | 건수와 비율 기준 |
+| --- | --- | --- |
+| 공급처 수집 | 시도 시작 시각, 공급처·자료 종류별 | 실제 시작한 시도를 센다. 완료는 `SUCCESS`·`PARTIAL`·`FAILURE`의 합이다. 실패율은 `FAILURE / 완료`, 타임아웃률은 실패 원인이 `TIMEOUT`인 건수 / 완료다. 부분 수집과 미완료를 별도 건수로 제공한다. |
+| 자동 재시도 | 재시도 시작 시각, 공급처·자료 종류별 | 저장 자료 없는 최초 조회의 개별 공급 호출 타임아웃으로 예약되고 실제 시작된 재시도에 원 시도 ID를 남긴다. 완료된 자동 재시도 중 `SUCCESS`만 성공률 분자에 넣고 `PARTIAL`은 분모에만 넣는다. 원 시도가 기간 밖이어도 기간 내에 시작한 재시도는 포함한다. |
+| 공개 날씨 API | 서버 응답 완료 시각, `GET /api/v1/weather/{today,weekly,timeline}` 경로별 | 각 경로의 최종 HTTP 상태별 건수를 기록한다. 503 비율은 해당 경로의 HTTP 503 건수 / 모든 기록된 최종 응답 건수다. 2xx·4xx·다른 5xx도 분모에 포함한다. 요청 쿼리·공급 호출 결과는 집계 차원으로 사용하지 않는다. |
+
+- 기존 `weather_collection_attempt`의 시작 시각·결과·실패 원인은 확보된 범위에서 기간 집계에 사용할 수 있다. 기존 기록만으로 원 시도와 자동 재시도를 연결할 수 없으므로 재시도 귀속을 소급 추정하지 않는다.
+- 기존 `weather_api_response_count`는 한국 날짜·경로·상태로만 집계된다. 정확한 최근 24시간·168시간 HTTP 비율은 응답 완료 시각을 기록하는 계측부터 계산한다. 일별 수치를 시간대로 배분하거나 새 집계에 더하지 않는다.
+- 지표별 관측 가능 기간을 표시하고 0분모 비율은 `null`로 둔다. 중단·기록 손실로 비어 있는 시간과 기록된 기간에 실제 집계 건수가 0인 경우를 구분한다. 공급 지표는 수집 단계의 결과이며 사용자 응답과 일대일로 대응하지 않는다. API 지표는 앱 서버가 기록한 응답 범위이며 서버에 도달하지 못한 요청, 프록시에서만 생성된 503, 집계 저장 실패는 관측되지 않을 수 있다.
+- 검증은 기간 경계, 부분·미완료 분모, 타임아웃과 사용자 대기 초과의 분리, 원 시도 연결과 자동 재시도 성공 집계, 날짜 경계와 API 경로별 상태 분리를 포함한다. 기존 데이터만 있는 환경의 관측 한계도 확인한다. [서버 계측 작업 #28](https://github.com/kdywjs/weatherhood-server/issues/28)
+
 ## 참고 및 검증
+- 지표 비교에서 Prometheus가 완료·오류와 시도 분모를 함께 수집하는 방식, OpenTelemetry가 고정된 경로와 실제 HTTP 상태를 구분하는 방식, Resilience4j가 재시도 성공을 별도로 세는 구현을 참고했다. Weatherhood는 기존 DB 기록을 확장해 시도·응답을 별도 분모로 유지하고 기록된 시각으로 기간 경계를 계산한다. 서버·모니터링 담당(`w1:pF`)과 집계 계약을 대조했다. 이 설계는 신규 계측의 배포 또는 운영 24시간·7일 수치 검증을 기록하지 않는다. [Prometheus 계측 지침](https://prometheus.io/docs/practices/instrumentation/) · [OpenTelemetry HTTP 지표](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/http/http-metrics.md) · [Resilience4j 재시도 지표 구현](https://github.com/resilience4j/resilience4j/blob/master/resilience4j-micrometer/src/main/java/io/github/resilience4j/micrometer/tagged/AbstractRetryMetrics.java)
 - 공식 행정동 격자표와 별표 1을 대조해 전체 3,565개 중 육상은 10권역 3,557개, 기온은 153지점 3,273개 행정동에 연결했다. 기온 범위가 모호한 제주도, 동명 지점, 도서 등은 해당 매핑을 비웠다. [기상청 예보업무규정 별표 1](https://data.kma.go.kr/resources/images/publication/%EC%98%88%EB%B3%B4%EC%97%85%EB%AC%B4%EA%B7%9C%EC%A0%95%282025.6.13.%29.pdf) · [행정동 격자표](https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007732424&fileDetailSn=1) · [중기 활용가이드와 지점표](https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000007776938&fileDetailSn=1)
 - WB 코드의 공식 근거는 [기상청 중기예보 DB정보의 FCT_AFS_WL](https://apihub.kma.go.kr/static/html/attach/fct_medm_table.html)이다. 기상청은 외부 제공 시 비/눈과 눈/비에 공통으로 `WB11`을 사용한다고 설명한다.
 - 2026-11-29 17시(KST) 단기 표본을 검증 담당(`wh-verify`)이 안산 일동 격자 `(58,121)`에서 조회했다. 응답은 HTTP 200, 본문 결과코드 `00`이었다. 12월 3일 대상은 3시간 간격 8슬롯과 `TMN=8℃`, `TMX=14℃`를 확인했다. 12월 4일 대상은 00시 슬롯만 있었다. [기상청 단기예보 API 명세](https://apihub.kma.go.kr/apiList.do?seqApi=10&seqApiSub=286)
