@@ -28,3 +28,5 @@
 쿼리 오류는 400 INVALID_REQUEST, 미등록 지역은 404 REGION_NOT_FOUND, 미지원 지역은 422 UNSUPPORTED_REGION, 제공 가능한 날짜가 전혀 없으면 503 WEEKLY_WEATHER_UNAVAILABLE이다. 응답은 공통 data/error 형식을 따른다.
 
 현재 공급 범위는 격자별 단기예보다. 중기 육상·기온 연동은 공급 접근 및 구역 매핑 검증 후 확장할 항목이다.
+
+유효한 저장 자료가 있으면 즉시 응답한다. 최초 수집 시간 초과에 따른 503과 Retry-After는 [공통 수집 정책](../specs/weather-data/requirements.md#요청-시-저장-예보-반환과-재시도)을 따른다.
