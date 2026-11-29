@@ -41,7 +41,7 @@
 
 쿼리 오류는 400 INVALID_REQUEST, 미등록 지역은 404 REGION_NOT_FOUND, 미지원 지역은 422 UNSUPPORTED_REGION, 제공 가능한 날짜가 전혀 없으면 503 WEEKLY_WEATHER_UNAVAILABLE이다. 응답은 공통 data/error 형식을 따른다.
 
-중기는 공급 접근·응답·지역 매핑이 검증된 범위에 한해 사용한다. 검증 전 제공 범위는 격자별 단기예보다. [공급 검증 기준](../specs/weather-data/design.md#주간-날씨-조합과-수집)을 따른다.
+중기는 공식 매핑을 통해 실제 응답에서 검증한 값만 사용한다. 공급 권한 거부, 미매핑 또는 유효한 중기 자료가 없으면 기존 단기 응답을 제공한다. [공급 검증 기준](../specs/weather-data/design.md#주간-날씨-조합과-수집)을 따른다.
 
 중기 육상 WB 코드는 [정규화 표](../specs/weather-data/design.md#중기-육상-wb-코드)를 따른다. `WB02`(구름조금)는 공개 응답에 대응하는 값이 없어 `sky: null`로 반환한다.
 
