@@ -50,6 +50,8 @@ specs/<기능>/
 
 FO의 캐릭터·배경 표현은 [날씨 표현](specs/weather-presentation/requirements.md), 주간 목록과 전환은 [날씨 정보](specs/weather-information/requirements.md)를 따른다.
 
+MVP의 기본 캐릭터 표시와 사용자별 종류의 후속 서버 연동 범위는 [캐릭터 선택 요구사항](specs/character-selection/requirements.md)을 따른다.
+
 제품 서체는 [타이포그래피](docs/typography.md)를 참조한다.
 
 Apple 로그인·세션·탈퇴는 [로그인 요구사항](specs/authentication/requirements.md)과 [인증 API 계약](contracts/auth-api.md), 공개 지역 검색·GPS 변환 및 개인 지역은 [지역 API 계약](contracts/region-api.md)을 따른다.
