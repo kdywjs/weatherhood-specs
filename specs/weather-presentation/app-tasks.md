@@ -14,3 +14,7 @@
 일정·담당·진행 상태는 GitHub Project에서 관리하며 이 문서는 계획과 선행 조건만 정의한다. 앱 통합 브랜치는 [dev](https://github.com/kdywjs/weatherhood-app/tree/dev)다.
 
 관련 앱 통합 작업: [weatherhood-app #11](https://github.com/kdywjs/weatherhood-app/issues/11).
+
+## 승인 UI 통합 검증
+
+공통 행성 지면 위치, 낮밤·하늘별 원화, 별 점멸, 캐릭터 말풍선과 하단 패널의 안전 영역·방향별 제스처를 검증한다. 통합 빌드와 CLI 검사는 앱 README를 참조한다. 실제 기기와 전체 스와이프 조합은 추가 확인 대상이다.
