@@ -21,7 +21,7 @@
 | `region` | `{id, name}`. 요청한 내부 ID와 상위 행정구역을 포함한 표시명 |
 | `date` | 한국 날짜 `YYYY-MM-DD` |
 | `timezone` | 고정 `Asia/Seoul` |
-| `current` | `{temperatureC, airQuality}`. 최신 실황 기온과 최신 미세먼지 요약. 값별 null 허용 |
+| `current` | `{temperatureC, airQuality}`. 최근 2시간의 최신 실황 기온 또는 현재 한국 정시의 예보 기온(초단기·단기 순), 최신 미세먼지 관측 요약. 값별 null 허용 |
 | `daily` | `{temperatureMinC, temperatureMaxC, sunriseAt, sunsetAt}`. 필드별 의미는 아래 참조 |
 | `hourly` | `HH:mm` 시간 키에 시간별 객체 또는 null을 연결한다. 해당 시간 모든 값이 없으면 `"01:00": null`처럼 표현한다. |
 
