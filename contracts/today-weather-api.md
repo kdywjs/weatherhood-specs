@@ -41,6 +41,7 @@
 | `sky` | `clear`, `partly_cloudy`, `cloudy` 또는 null. 각각 맑음·구름 많음·흐림 |
 | `precipitationType` | `none`, `rain`, `shower`, `snow`, `rain_snow`, `drizzle`, `drizzle_snow_flurries`, `snow_flurries` 또는 null |
 | `precipitationAmount` | 아래 강수량 객체 또는 null |
+| `lightningExpected` | 초단기예보에서 해당 시각 낙뢰 예상은 true, 명시적 없음은 false, 유효한 예보 미확보는 null |
 | `windSpeedMps` | 0 이상 number 또는 null, m/s |
 | `humidityPercent` | 0~100 number 또는 null |
 | `precipitationProbabilityPercent` | 0~100 number 또는 null |
