@@ -1,31 +1,34 @@
 # 웨더후드 타이포그래피
 
-웨더후드의 기본 제품 서체는 **LINE Seed KR**다. 픽셀 디자인의 주간날씨 화면에는 한글·숫자 모두 Galmuri11 Regular와 Bold를 사용한다. 새 화면·버튼·문구·디자인에도 같은 기준을 적용한다. 과거 폰트 비교 보드와 이미지 시안은 참고 자료이며 현재 기준을 대체하지 않는다.
+픽셀 디자인의 제목·버튼·짧은 상태 문구에는 **Galmuri11(갈무리11)**, 긴 한글 본문·설명·검색 입력에는 **LINE Seed KR**를 사용한다. 픽셀 느낌을 위해 한글의 가독성이나 Dynamic Type을 희생하지 않는다.
+
+주간 날씨와 날짜별 상세 차트는 전용 Galmuri11 Regular/Bold를 사용하며 최소 12pt와 큰 제목 36pt 기준을 유지한다.
 
 ## 사용 기준
 
-- 제목, 주요 버튼, 강조 숫자: Bold.
-- 본문, 설명, 보조 정보: Regular.
-- 메인 장식 기온 숫자는 사용자 승인에 따라 rounded heavy 시스템 서체를 사용한다. 나머지 한글·영문·숫자는 동일 제품 서체를 사용한다. Thin 및 합성 Bold는 사용하지 않는다.
-- 앱에서는 공통 `WeatherhoodTypography`를 통해 사용하고 Dynamic Type을 지원한다. 이미 `ScaledMetric`으로 확대된 크기는 중복 확대하지 않는다.
-- SF Symbols와 아이콘 글리프는 텍스트 서체로 교체하지 않는다.
-- iOS가 관리하는 상태 표시줄, 시스템 경고창·메뉴 등 커스텀 폰트를 지원하지 않는 영역은 OS 기본 서체를 유지한다. 서체 변경을 위해 시스템 UI를 임의 재구현하거나 비공개 API를 사용하지 않는다.
-- Figma는 편집 가능한 텍스트와 로컬 텍스트 스타일에 적용한다. 기존 컴포넌트 연결·문구·색상·크기는 유지하고, 글자 폭 변경에 따른 넘침을 검토한다.
-- 이미지에 합쳐진 글자와 외부 참고 자료는 소급 편집하지 않는다. 새 시안을 만들 때는 LINE Seed KR를 기준으로 제작한다.
+- 제목, 탭, 주요 버튼, 강조 문구: Galmuri11 Bold.
+- 짧은 보조 라벨, 시간 눈금, 날짜·날씨 정보: Galmuri11 Regular. 기본 픽셀 글자 크기는 최소 14pt로 한다. 사용자가 축소를 요청한 개발자 도구 라벨은 예외적으로 11pt를 사용하고 터치 높이는 44pt 이상 유지한다.
+- 긴 본문, 오류 설명, 지역 검색 입력 및 안내: LINE Seed KR Regular. 본문·설명 역할의 `.body`, `.callout`, `.subheadline`에 적용한다.
+- 캐릭터의 짧은 말풍선에는 Galmuri11 Regular 17pt를 사용하고 줄바꿈을 허용한다.
+- 메인 기온은 별도의 도트 숫자 장식으로 표시하며 접근성에는 원래 기온 문자열을 전달한다.
+- 공통 `WeatherhoodTypography`를 통해 역할별 서체를 선택하고 Dynamic Type을 지원한다. `ScaledMetric`으로 확대된 크기는 중복 확대하지 않는다.
+- 작은 한글을 억지로 축소하지 않는다. 공간이 부족하면 줄바꿈 또는 접근성 레이아웃을 사용한다.
+- SF Symbols와 아이콘 글리프는 텍스트 서체와 분리한다.
+- iOS가 관리하는 상태 표시줄, 시스템 경고창·메뉴 등은 OS 기본 서체를 유지한다. 서체 변경을 위해 시스템 UI를 임의 재구현하거나 비공개 API를 사용하지 않는다.
+- Figma의 기존 LINE Seed KR 화면은 과거 디자인이며, 픽셀 UI 서체의 Figma 동기화는 별도 작업이다. 앱 적용만으로 Figma가 수정된 것으로 보지 않는다.
 
 ## 배포 및 명칭
 
-- 공식 배포본의 수정하지 않은 `LINESeedKR-Rg.ttf`, `LINESeedKR-Bd.ttf`를 사용한다.
-- iOS PostScript 이름: `LINESeedSansKR-Regular`, `LINESeedSansKR-Bold`.
-- Figma는 설치된 폰트 목록에서 실제 family/style을 확인한다. TTF는 family에 Regular/Bold가 포함되고 style이 Regular일 수 있다.
+- 공식 배포본의 수정하지 않은 `Galmuri11.ttf`, `Galmuri11-Bold.ttf`를 사용한다. 앱 적용 배포본은 v2.40.4다.
+- iOS PostScript 이름: `Galmuri11-Regular`, `Galmuri11-Bold`.
+- 본문용 `LINESeedKR-Rg.ttf`, `LINESeedKR-Bd.ttf`도 유지한다. PostScript 이름: `LINESeedSansKR-Regular`, `LINESeedSansKR-Bold`.
 - 폰트 누락 시 다른 서체를 적용 완료로 보고하지 않는다.
-- SIL OFL 1.1 전문과 원저작자 고지를 앱 폰트 리소스에 함께 보관한다.
+- 각 서체의 SIL OFL 1.1 전문과 원저작자 고지를 앱 폰트 리소스에 함께 보관한다.
 
 ## 참고 및 검증
 
-- 2026-11-08 사용자: “1번으로 전부 통일하자 … 앞으로 모든 폰트는 저거로”. 1번은 LINE Seed KR.
-- 공식 배포: https://seed.line.me/index_kr.html
-- 라이선스: https://openfontlicense.org/open-font-license-official-text/
-- 앱 구현·검증 현황은 `weatherhood-app/README.md` 및 `design-qa.md`에서 관리한다.
-
-- 2026-11-29 사용자 승인: 지역 최초 선택·재실행 복원, 타임라인과 하단 버튼 정리, 마이페이지 버튼 확대, 메인 기온 숫자 디자인을 반영한다. 인사 모션은 점프 없는 Blender 시안이며 앱 미연결이다.
+- 2026-11-08 LINE Seed KR 통일 합의는 이전 디자인 기준이다.
+- 2026-12-05 사용자: “글자도 픽셀 느낌으로 맞춰줘 한글은 읽기 어렵지 않게 하고 시뮬레이터에 반영해줘”. 픽셀 표시용 서체와 읽기용 본문 서체를 구분하는 최신 구현 기준으로 반영한다.
+- 갈무리 공식 배포: https://github.com/quiple/galmuri/releases/tag/v2.40.4
+- LINE Seed 공식 배포: https://seed.line.me/index_kr.html
+- 앱 실행·검증 기록은 `weatherhood-app/DesignReference/pixel-weather/README.md`에 둔다. 실기기·Figma 적용은 별도로 검증한다.

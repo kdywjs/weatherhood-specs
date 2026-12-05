@@ -23,6 +23,10 @@
 
 상단 현재 요약·확장 날짜별 목록·지표 카드는 후속 범위다. 아래 v1 시안의 430px, Noto Sans KR, 2열 카드, 하단 탭은 과거 검토 자료이며 현재 앱의 내비게이션·서체를 대체하지 않는다. 일출·일몰은 메인 낮밤 표현에 연결하며 확장 대기질 카드 화면은 후속 작업이다. 자외선·평년 비교 등 미제공 지표는 완료로 표시하지 않는다.
 
+## 픽셀 시각 표현
+
+최신 주간 픽셀 패널·애니메이션 아이콘·날짜별 상세 차트의 정보 구조와 동작을 유지한다. 메인 픽셀 UI와 함께 적용하며 서체는 [타이포그래피](../../docs/typography.md)를 따른다.
+
 ## 참고 및 검증
 - 시안: [전체 콘텐츠 v1](https://www.figma.com/design/nIUPdpIqFoqtPBCBPwOJ3N?node-id=24-126), [첫 화면 v1](https://www.figma.com/design/nIUPdpIqFoqtPBCBPwOJ3N?node-id=24-512).
 - 디자인 기준: [메인 v3](https://www.figma.com/design/nIUPdpIqFoqtPBCBPwOJ3N?node-id=19-126), [Apple 날씨 구성 참고](https://support.apple.com/guide/iphone/check-the-weather-iph1ac0b35f/26/ios/26).
