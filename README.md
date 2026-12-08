@@ -56,6 +56,8 @@ MVP의 기본 캐릭터 표시와 사용자별 종류의 후속 서버 연동 �
 
 Apple 로그인·세션·탈퇴는 [로그인 요구사항](specs/authentication/requirements.md)과 [인증 API 계약](contracts/auth-api.md), 공개 지역 검색·GPS 변환 및 개인 지역은 [지역 API 계약](contracts/region-api.md)을 따른다.
 
+[동네 날씨 알림](specs/weather-notifications/requirements.md)은 아침·저녁 구독과 개발용 기기 테스트를 다룬다.
+
 ## 로컬 작업 공간
 
 ```text
